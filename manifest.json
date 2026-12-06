@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WebLead & Table Extractor",
-  "version": "1.0.0",
-  "description": "Extract HTML tables, public business emails, phone leads, and links cleanly to RFC 4180 CSV or JSON.",
+  "version": "1.1.0",
+  "description": "Extract HTML tables, ARIA grids, Schema.org JSON-LD, business emails, phone leads, and links to CSV, JSON, or Markdown.",
   "permissions": [
     "activeTab",
     "scripting"

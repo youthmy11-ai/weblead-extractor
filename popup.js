@@ -437,7 +437,27 @@ function bindEvents() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+async function tryLoadBundledBuyerKey() {
+  if (getSavedLicenseKey()) {
+    return;
+  }
+  try {
+    if (typeof chrome !== "undefined" && chrome.runtime?.getURL) {
+      const resp = await fetch(chrome.runtime.getURL("pro_license.txt"));
+      if (resp.ok) {
+        const candidate = (await resp.text()).trim().toUpperCase();
+        if (validateLicenseKey(candidate).isPro) {
+          setSavedLicenseKey(candidate);
+        }
+      }
+    }
+  } catch {
+    // Community edition does not ship pro_license.txt
+  }
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  await tryLoadBundledBuyerKey();
   refreshLicenseUi();
   bindEvents();
   scanCurrentTab();

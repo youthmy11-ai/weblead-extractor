@@ -160,6 +160,9 @@ test("manifest.json and MV3 PNG icons exist and are valid", () => {
   const manifestPath = path.join(ROOT_DIR, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.version, "1.1.0");
+  assert.match(manifest.description, /JSON-LD/);
+  assert.match(manifest.description, /Markdown/);
   assert.ok(manifest.permissions.includes("activeTab"));
 
   for (const relIcon of Object.values(manifest.icons)) {

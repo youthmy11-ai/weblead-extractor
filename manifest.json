@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WebLead & Table Extractor",
-  "version": "1.1.0",
-  "description": "Extract HTML tables, ARIA grids, Schema.org JSON-LD, business emails, phone leads, and links to CSV, JSON, or Markdown.",
+  "version": "1.2.0",
+  "description": "Extract HTML tables, ARIA grids, JSON-LD, scored B2B leads & PromptVault outreach CSVs cleanly offline.",
   "permissions": [
     "activeTab",
     "scripting"

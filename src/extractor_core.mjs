@@ -756,3 +756,107 @@ export function toMarkdownTable(rows, headers = []) {
   }
   return lines.join("\n");
 }
+
+const FREE_WEBMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "yahoo.com",
+  "hotmail.com",
+  "outlook.com",
+  "icloud.com",
+  "aol.com",
+]);
+
+/**
+ * Deterministically score a B2B lead's digital infrastructure gap (0–100) for agency/sales outreach.
+ */
+export function scoreB2bLeadOpportunity({
+  email = "",
+  phone = "",
+  websiteUrl = "",
+  socialCount = 0,
+} = {}) {
+  let score = 35;
+  const gaps = [];
+  const cleanUrl = String(websiteUrl || "").trim();
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const domain = cleanEmail.includes("@") ? cleanEmail.split("@")[1] : "";
+
+  if (!cleanUrl) {
+    score += 35;
+    gaps.push("Active contact listing with no dedicated website URL");
+  } else if (cleanUrl.toLowerCase().startsWith("http://")) {
+    score += 25;
+    gaps.push("Website served over unencrypted HTTP (missing HTTPS SSL)");
+  }
+
+  if (domain && FREE_WEBMAIL_DOMAINS.has(domain)) {
+    score += 20;
+    gaps.push(`Using free webmail (${domain}) instead of branded domain email`);
+  } else if (domain) {
+    score += 10;
+  }
+
+  if (phone) score += 5;
+  if (socialCount > 0 && !cleanUrl) {
+    score += 5;
+    gaps.push("Social-only presence ready for conversion landing page");
+  }
+
+  return {
+    opportunityScore: Math.min(100, score),
+    observedPainPoint:
+      gaps.join("; ") || "Verified business domain & public contact channels",
+  };
+}
+
+/**
+ * Convert extracted page leads into PromptVault-ready cold outreach CSV rows.
+ */
+export function buildPromptVaultOutreachRows(leads = {}, pageMeta = {}) {
+  const emails = Array.isArray(leads.emails) ? leads.emails : [];
+  const phones = Array.isArray(leads.phones) ? leads.phones : [];
+  const websites = Array.isArray(leads.websiteLinks) ? leads.websiteLinks : [];
+  const socials = Array.isArray(leads.socialLinks) ? leads.socialLinks : [];
+
+  const fallbackSite = websites[0]?.url || pageMeta.pageUrl || "";
+  const baseCompany = normalizeCellText(pageMeta.pageTitle || "Prospect Business").slice(0, 60);
+  const count = Math.max(emails.length, phones.length, websites.length ? 1 : 0);
+  const rows = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const email = emails[i] || "";
+    const phone = phones[i] || phones[0] || "";
+    const site = websites[i]?.url || fallbackSite;
+    const localPart = email.includes("@") ? email.split("@")[0] : "";
+    const contactName = localPart
+      ? localPart.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+      : "Founder";
+    const scored = scoreB2bLeadOpportunity({
+      email,
+      phone,
+      websiteUrl: websites[i]?.url || (websites.length ? websites[0].url : ""),
+      socialCount: socials.length,
+    });
+    rows.push([
+      baseCompany,
+      contactName,
+      email,
+      phone,
+      site,
+      scored.observedPainPoint,
+      String(scored.opportunityScore),
+    ]);
+  }
+  return {
+    headers: [
+      "company_name",
+      "contact_name",
+      "email",
+      "phone",
+      "website_url",
+      "observed_pain_point",
+      "opportunity_score",
+    ],
+    rows,
+  };
+}

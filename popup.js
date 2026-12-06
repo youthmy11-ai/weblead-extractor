@@ -1,6 +1,7 @@
 import {
   PRICING_URL,
   applyTierLimit,
+  buildPromptVaultOutreachRows,
   extractContactsAndLinks,
   extractJsonLdTables,
   extractTablesFromModel,
@@ -41,6 +42,7 @@ const els = {
   linkList: document.getElementById("linkList"),
   copyEmailsBtn: document.getElementById("copyEmailsBtn"),
   exportLeadsCsvBtn: document.getElementById("exportLeadsCsvBtn"),
+  exportOutreachCsvBtn: document.getElementById("exportOutreachCsvBtn"),
   exportLeadsJsonBtn: document.getElementById("exportLeadsJsonBtn"),
   licenseStatusText: document.getElementById("licenseStatusText"),
   licenseKeyInput: document.getElementById("licenseKeyInput"),
@@ -397,6 +399,23 @@ function bindEvents() {
     triggerDownload(`${makeSafeSlug(state.pageTitle)}-leads.csv`, csv, "text/csv;charset=utf-8");
     setToast(`Exported ${limited.exportedCount} lead record(s) to CSV.`);
   });
+
+  if (els.exportOutreachCsvBtn) {
+    els.exportOutreachCsvBtn.addEventListener("click", () => {
+      const pack = buildPromptVaultOutreachRows(state.leads, {
+        pageTitle: state.pageTitle,
+        pageUrl: state.pageUrl,
+      });
+      const limited = applyTierLimit(pack.rows, state.license.isPro);
+      const csv = toCsv(limited.rows, pack.headers, { includeBom: true });
+      triggerDownload(
+        `${makeSafeSlug(state.pageTitle)}-promptvault-outreach.csv`,
+        csv,
+        "text/csv;charset=utf-8"
+      );
+      setToast(`Exported ${limited.exportedCount} scored B2B outreach row(s).`);
+    });
+  }
 
   els.exportLeadsJsonBtn.addEventListener("click", () => {
     const payload = {

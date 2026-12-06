@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 import {
   FREE_ROW_LIMIT,
   applyTierLimit,
+  buildPromptVaultOutreachRows,
   computeLicenseChecksum,
   extractContactsAndLinks,
   extractJsonLdTables,
   extractTablesFromModel,
   formatLicenseKey,
   isValidPublicEmail,
+  scoreB2bLeadOpportunity,
   toCsv,
   toMarkdownTable,
   validateLicenseKey,
@@ -160,9 +162,9 @@ test("manifest.json and MV3 PNG icons exist and are valid", () => {
   const manifestPath = path.join(ROOT_DIR, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, "1.1.0");
+  assert.equal(manifest.version, "1.2.0");
   assert.match(manifest.description, /JSON-LD/);
-  assert.match(manifest.description, /Markdown/);
+  assert.match(manifest.description, /PromptVault/);
   assert.ok(manifest.permissions.includes("activeTab"));
 
   for (const relIcon of Object.values(manifest.icons)) {
@@ -200,4 +202,43 @@ test("extractJsonLdTables parses Schema.org graphs and toMarkdownTable formats G
   assert.match(md, /\| type \| name \|/);
   assert.match(md, /Acme \\\| Dev Studio/);
   assert.match(md, /ops@beacon\.co/);
+});
+
+test("scoreB2bLeadOpportunity and buildPromptVaultOutreachRows score B2B gaps and emit PromptVault CSV columns", () => {
+  const highGap = scoreB2bLeadOpportunity({
+    email: "owner.bistro@gmail.com",
+    phone: "+1-415-555-0199",
+    websiteUrl: "",
+    socialCount: 2,
+  });
+  assert.ok(highGap.opportunityScore >= 90);
+  assert.match(highGap.observedPainPoint, /no dedicated website/i);
+
+  const httpGap = scoreB2bLeadOpportunity({
+    email: "info@legacyshop.com",
+    websiteUrl: "http://legacyshop.com",
+  });
+  assert.match(httpGap.observedPainPoint, /missing HTTPS SSL/i);
+
+  const pack = buildPromptVaultOutreachRows(
+    {
+      emails: ["sarah.connor@gmail.com"],
+      phones: ["+1-555-0100"],
+      websiteLinks: [],
+      socialLinks: [{ url: "https://instagram.com/demo" }],
+    },
+    { pageTitle: "Downtown Dental Clinic", pageUrl: "https://directory.example/dental" }
+  );
+  assert.deepEqual(pack.headers, [
+    "company_name",
+    "contact_name",
+    "email",
+    "phone",
+    "website_url",
+    "observed_pain_point",
+    "opportunity_score",
+  ]);
+  assert.equal(pack.rows.length, 1);
+  assert.equal(pack.rows[0][0], "Downtown Dental Clinic");
+  assert.equal(pack.rows[0][1], "Sarah Connor");
 });
